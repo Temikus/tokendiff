@@ -1,0 +1,21 @@
+{
+  "providers": {
+    "omlx": {
+      "baseUrl": "http://host.container.internal:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "OMLX_API_KEY",
+      "authHeader": true,
+      "models": [
+        {
+          "id": "Qwen3.8-Flash-Next-oQ3.5e-mtp",
+          "name": "Qwen3.8-Flash-Next-oQ3.5e-mtp",
+          "reasoning": false,
+          "input": ["text", "image"],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Smoke check for Bedrock: one short run per harness, in parallel. Not research data.
+# Needs AWS_PROFILE in .env and a login (`aws sso login --profile ...`); see README, "Bedrock".
+# With TH_BEDROCK_TAGS set, the first run creates one tagged inference profile in the account.
+name: smoke-bedrock
+task: tasks/example.md
+repeats: 1
+jobs: 3
+targets:
+  - repo: .
+    refs: [HEAD]
+harnesses: [claude-code, pi, opencode]
+models: [bedrock/us.anthropic.claude-haiku-4-5-20251001-v1:0]
+container: token-harness-agents:1     # host claude-code may be barred from full-auto by policy

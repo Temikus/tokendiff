@@ -1,0 +1,18 @@
+# A first experiment to try: does 5.6x the code cost Claude more? Round 14b's size contrast,
+# cut to 5 runs a ref. The same change on the clean package (`flat`) and on the same code padded
+# with helpers that never change a price (`flat-padded`). Needs ANTHROPIC_API_KEY, `just image`,
+# and `just fixtures`. 10 runs, about 1 USD at list price.
+#
+#   just plan experiments/try-claude.yaml    # what would run; spends nothing
+#   just run experiments/try-claude.yaml
+#   uv run th compare ref flat flat-padded --experiment try-claude
+name: try-claude
+task: tasks/shipping-large-step.md
+repeats: 5
+targets:
+  - repo: fixtures/shipping-large-repo
+    refs: [flat, flat-padded]
+harnesses: [claude-code]
+models: [anthropic/claude-sonnet-5-5]
+retry: {retries: 2, backoff: 60}
+container: token-harness-agents:1     # claude-code 2.1.312

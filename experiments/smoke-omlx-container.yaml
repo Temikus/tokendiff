@@ -1,0 +1,24 @@
+# Smoke test: can each harness in the image reach oMLX on the host, finish a task, and get
+# parsed? One run of each harness on a one-file task, then on the real change task at its
+# cheapest ref. Not research data. Needs the oMLX server on :8000, the host.container.internal
+# DNS name (docs/manual.md, "Containers"), and OMLX_API_KEY.
+#
+# Connectivity first (3 short runs), then the change task:
+#   export OMLX_API_KEY=$(cat ~/.omlxauth/token)
+#   just run experiments/smoke-omlx-container.yaml --harness-config harness-config/omlx-container \
+#     --only task=example
+#   just run experiments/smoke-omlx-container.yaml --harness-config harness-config/omlx-container
+#   just report --experiment smoke-omlx-container --by harness,task
+name: smoke-omlx-container
+tasks: [tasks/example.md, tasks/shipping-large-step.md]
+repeats: 1
+jobs: 1                                # one local server
+order: blocked
+targets:
+  - repo: fixtures/shipping-large-repo
+    refs: [flat]
+harnesses: [claude-code, pi, opencode]
+models: [omlx/Qwen3.8-Flash-Next-oQ3.5e-mtp]
+container: token-harness-agents:1      # claude-code 2.1.312, pi, opencode 1.18.32
+metrics:
+  ccn-after: {run: lizard-ccn.sh, scope: after}

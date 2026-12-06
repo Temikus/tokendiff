@@ -1,0 +1,65 @@
+[project]
+name = "tokendiff"
+version = "0.1.0"
+description = "Measure token usage and cost of coding agents across harnesses, models, profiles and codebases."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.14"  # compression.zstd
+dependencies = [
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "rich>=13.7",
+    "typer>=0.15",
+]
+
+[project.urls]
+Homepage = "https://tokendiff.dev"
+Repository = "https://github.com/Temikus/tokendiff"
+
+[project.scripts]
+tokendiff = "tokendiff.cli:app"
+# Older names, kept so existing scripts and docs keep working.
+th = "tokendiff.cli:app"
+token-harness = "tokendiff.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.9",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# token_harness is the old import name; it aliases tokendiff.
+packages = ["src/tokendiff", "src/token_harness"]
+
+[tool.hatch.build.targets.sdist]
+# Not hatch's default of everything git doesn't ignore: that picks up local files like .claude/.
+only-include = ["src", "tests", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"  # syntax style only; py314 rewrites `except (A, B)`
+# Agent-facing: `tangled` is untidy on purpose, and prompts stay verbatim.
+extend-exclude = ["fixtures", "tasks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+extra-standard-library = ["compression"]  # new in 3.14; the py313 target doesn't know it
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# iCloud Drive sets the macOS hidden flag on .venv files, and Python skips hidden
+# .pth files, which breaks the editable install. Put src on the path directly.
+pythonpath = ["src"]
+markers = [
+    "live: runs real harnesses against real APIs (set TD_LIVE=1)",
+    "container: runs tests inside the agents container image",
+]

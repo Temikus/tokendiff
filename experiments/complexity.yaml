@@ -1,0 +1,28 @@
+# Does code complexity change what an agent spends on the same task? Point `refs` at two
+# branches of one repo that differ in complexity but take the same change, and give them a
+# task whose `verify` fails on both before the agent runs. For a ready-made pair, see
+# experiments/complexity-shipping.yaml.
+#
+#   just run experiments/complexity.yaml
+#   just report --experiment complexity --show ccn.avg,ccn-touched.avg
+#   just compare ref simple complex --experiment complexity                 # tokens
+#   just compare ref simple complex --experiment complexity --metric ccn-touched.avg
+#
+# `ccn` measures the whole checkout once per commit; `ccn-touched` measures only the files the
+# agent changed, as they were before the change. Both use scripts/lizard-ccn.sh (polyglot, needs
+# `uvx`; scripts/ is on PATH); swap in radon, gocyclo, scc or anything that prints a number or
+# a JSON object.
+name: complexity
+task: tasks/example.md                # replace with the feature request
+repeats: 5
+targets:
+  - repo: ~/Code/your-repo
+    refs: [simple, complex]
+harnesses: [claude-code]
+models: [anthropic/claude-sonnet-5-5]
+cache: [off]                          # claude-code only; see "Prompt caching" in the README
+local: true                           # its results came from this machine's harnesses
+metrics:
+  ccn: lizard-ccn.sh
+  ccn-touched: {run: lizard-ccn.sh, scope: touched}
+  loc: git ls-files | xargs wc -l 2>/dev/null | tail -1 | awk '{print $1}'

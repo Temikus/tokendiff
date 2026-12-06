@@ -1,0 +1,25 @@
+# Prices for models missing from the LiteLLM snapshot, in USD per token.
+# Keys are model ids as harnesses report them (provider prefix optional).
+prices:
+  # openrouter.ai/nvidia/nemotron-3.5-super-vl, 2026-10-25. No cache-write price: billed as input.
+  openrouter/nvidia/nemotron-3.5-super-vl:
+    input: 1.5e-07
+    output: 5.0e-07
+    cache_read: 2.0e-08
+  # Local, served by oMLX on this Mac: no per-token bill.
+  omlx/Qwen3.8-Flash-Next-oQ3.5e-mtp:
+    input: 0.0
+    output: 0.0
+    cache_read: 0.0
+#  my-provider/my-model:
+#    input: 1.0e-06
+#    output: 5.0e-06
+#    cache_read: 1.0e-07
+#    cache_write_5m: 1.25e-06
+#    cache_write_1h: 2.0e-06
+
+# Map a reported model id onto a priced one.
+aliases:
+  # Price free-tier runs at the paid rate, to estimate the bill once the free quota runs out.
+  openrouter/nvidia/nemotron-3.5-super-vl:free: openrouter/nvidia/nemotron-3.5-super-vl
+#  claude-sonnet-5-5-20260901: claude-sonnet-5-5

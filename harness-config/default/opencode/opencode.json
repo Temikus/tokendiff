@@ -1,0 +1,4 @@
+{
+  "permission": { "external_directory": "deny" },
+  "agent": { "title": { "disable": true } }
+}

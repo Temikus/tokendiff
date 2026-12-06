@@ -1,0 +1,49 @@
+# Does the same behaviour cost more tokens when it is written as tangled code, and does the gap
+# grow with size? Each fixture is one Python package in two versions that pass the same tests and
+# return the same prices: `flat` keeps the rules in tables, `tangled` repeats them inline.
+#
+#   fixture          rules  flat: max CCN, NLOC   tangled: max CCN, NLOC   task
+#   shipping           6        10,   61              33,   110            shipping-economy
+#   shipping-large    14        21,  178             110, 1,448            shipping-large-economy
+#
+# NLOC includes the shared tests. Each task adds a service level touching most of the rules.
+# shipping-large also has `flat-padded`: flat plus branch-free helpers on the call path that
+# never change the price, to about `tangled`'s byte size (max CCN 21, NLOC 1,159). flat vs
+# flat-padded measures length alone; flat-padded vs tangled measures structure at equal length.
+# The first round's runs used an earlier flat-padded with the helpers at the end of
+# the file, and no fixture .gitignore; refs now resolve to new commits.
+#
+#   just fixtures                                  # builds fixtures/*-repo; SHAs are stable
+#   just plan experiments/complexity-shipping.yaml
+#   just run experiments/complexity-shipping.yaml
+#   just report --experiment complexity-shipping --show ccn.max,ccn-touched.max,loc
+#   just compare ref flat tangled --experiment complexity-shipping            # one row per task
+#   just compare ref flat tangled --experiment complexity-shipping --metric tool_calls
+#   just compare ref flat flat-padded --experiment complexity-shipping        # length
+#   just compare ref flat-padded tangled --experiment complexity-shipping     # structure
+#
+# Confound: `tangled` is also longer, so it costs more to read; `loc` shows it in the report.
+# Each request also carries ~17.5k tokens of Claude Code's own prompt, which swamps the small
+# fixture (its first run: 0.96x tokens, CI 0.46-1.47); the large one is sized to compete with it.
+name: complexity-shipping
+task: tasks/shipping-economy.md
+repeats: 5
+targets:
+  - repo: fixtures/shipping-repo
+    refs: [flat, tangled]
+  - repo: fixtures/shipping-large-repo
+    refs: [flat, flat-padded, tangled]
+    tasks: [tasks/shipping-large-economy.md]
+harnesses: [claude-code]
+models: [anthropic/claude-sonnet-5-5]
+cache: [off]                          # claude-code only; see "Prompt caching" in the README
+# Lets runs use a Claude subscription (`claude setup-token`) instead of ANTHROPIC_API_KEY.
+passthrough_env: [CLAUDE_CODE_OAUTH_TOKEN]
+local: true                           # its results came from this machine's harnesses
+metrics:
+  ccn: lizard-ccn.sh
+  ccn-touched: {run: lizard-ccn.sh, scope: touched}
+  ccn-after: {run: lizard-ccn.sh, scope: after}     # new functions: ccn-after.functions - ccn.functions
+  dup: lizard-dup.sh
+  dup-after: {run: lizard-dup.sh, scope: after}
+  loc: git ls-files '*.py' | xargs wc -l | tail -1 | awk '{print $1}'

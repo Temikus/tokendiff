@@ -1,0 +1,15 @@
+# Free Nemotron 3 Ultra on OpenRouter, through pi and opencode, with and without the
+# `terse` profile. Needs OPENROUTER_API_KEY. See "Example: OpenRouter" in the README.
+name: openrouter-nemotron
+task: tasks/example.md
+repeats: 2
+jobs: 1 # free models are rate limited; parallel runs hit the limit sooner
+targets:
+  - repo: .
+    refs: [HEAD]
+harnesses: [pi, opencode]
+models: [openrouter/nvidia/nemotron-3-ultra-550b-a55b:free]
+profiles: [baseline, terse]
+# Free endpoints get overloaded; re-run a session that gives up, after 60s, then 120s.
+retry: {retries: 2, backoff: 60}
+local: true                           # its results came from this machine's harnesses

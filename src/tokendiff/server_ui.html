@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>th jobs</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd;
+  --accent: #2f5fb3; --ok: #23784a; --warn: #9a6200; --bad: #b3261e; --bar: #e9e9e4;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ebebe6; --muted: #9a9a93; --line: #34342f;
+    --accent: #7ea6f0; --ok: #5cc48a; --warn: #e0a84a; --bad: #f08a80; --bar: #2c2c28;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+header .grow { flex: 1; }
+main { display: grid; gap: 16px; padding: 16px; max-width: 1400px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 12px 14px; min-width: 0; }
+section.wide { grid-column: 1 / -1; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  margin: 0 0 10px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line);
+  white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+td.num, th.num { text-align: right; }
+.scroll { overflow-x: auto; }
+.tall { max-height: 520px; overflow-y: auto; }
+.tall th { position: sticky; top: 0; background: var(--panel); }
+tr.pick { cursor: pointer; }
+tr.pick:hover td, tr.sel td { background: var(--bar); }
+a { color: var(--accent); }
+.mono { font-family: var(--mono); font-size: 12px; }
+.muted { color: var(--muted); }
+.s-done, .s-ok { color: var(--ok); }
+.s-running, .s-queued { color: var(--accent); }
+.s-failed, .s-runs_failed, .s-error, .s-infra_error, .s-timeout { color: var(--bad); }
+.s-cancelled, .s-interrupted, .s-partial { color: var(--warn); }
+.bar { height: 8px; background: var(--bar); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 0; }
+dt { color: var(--muted); } dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+pre { margin: 0; max-height: 360px; overflow: auto; background: var(--bg); padding: 8px;
+  border-radius: 4px; font: 12px/1.4 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; }
+input, button { font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; min-width: 0; }
+button { cursor: pointer; } button.primary { background: var(--accent); color: var(--panel);
+  border-color: var(--accent); }
+form .actions { grid-column: 2; }
+.err { color: var(--bad); }
+#login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+form.login { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 320px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px; }
+form.login h1 { font-size: 18px; margin: 0; font-weight: 600; }
+form.login p { margin: 0; }
+form.login button { margin-top: 4px; }
+@media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <form id="login-form" class="login">
+    <h1>th jobs</h1>
+    <p class="muted">Enter the server token (<span class="mono">TD_SERVER_TOKEN</span>).</p>
+    <input name="username" autocomplete="username" value="th-serve" hidden>
+    <label for="login-token">Token</label>
+    <input id="login-token" type="password" autocomplete="current-password" required>
+    <button class="primary">Sign in</button>
+    <p id="login-msg" class="err" role="alert"></p>
+  </form>
+</div>
+<div id="app" hidden>
+<header>
+  <h1>th jobs</h1>
+  <span id="status" class="muted"></span>
+  <span class="grow"></span>
+  <button id="logout" type="button">Sign out</button>
+</header>
+<main>
+  <section>
+    <h2>Current job</h2>
+    <div id="current" class="muted">No job running.</div>
+  </section>
+  <section>
+    <h2>Submit</h2>
+    <form id="submit">
+      <label for="f-repo">Repo</label><input id="f-repo" required placeholder="https://github.com/... or a path on this machine">
+      <label for="f-ref">Ref</label><input id="f-ref" placeholder="main">
+      <label for="f-exp">Experiment</label><input id="f-exp" required placeholder="experiments/x.yaml">
+      <label for="f-hc">Harness config</label><input id="f-hc" placeholder="harness-config/omlx-container">
+      <label for="f-only">Only</label><input id="f-only" placeholder="repeat=0, harness=pi (comma-separated)">
+      <label for="f-setup">Setup</label><input id="f-setup" placeholder="just fixtures (separate commands with ;)">
+      <label for="f-resume">Resume</label><input id="f-resume" type="number" min="0" value="0" title="Attempts after a Stopped: line">
+      <span class="actions"><button class="primary">Queue job</button> <span id="submit-msg"></span></span>
+    </form>
+  </section>
+  <section class="wide">
+    <h2>Jobs</h2>
+    <div class="scroll"><table id="jobs"><thead><tr>
+      <th>Job</th><th>Status</th><th>Experiment</th><th>Ref</th><th>Commit</th>
+      <th class="num">Runs</th><th class="num">Attempts</th><th>Created</th><th>Finished</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="wide">
+    <h2>Log <span id="log-job" class="mono muted"></span></h2>
+    <pre id="log" class="muted">Select a job.</pre>
+  </section>
+  <section>
+    <h2>Experiments</h2>
+    <div class="scroll tall"><table id="exps"><thead><tr>
+      <th>Name</th><th>Runs by status</th><th>Last run</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section>
+    <h2>Runs <span id="runs-exp" class="mono muted"></span></h2>
+    <div class="scroll tall"><table id="runs"><thead><tr>
+      <th>Run</th><th>Ref</th><th class="num">#</th><th>Status</th><th>Verify</th>
+      <th class="num">Tokens</th><th class="num">Requests</th><th class="num">Wall</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let token = "", timer = null;
+try { token = localStorage.getItem("th-token") || ""; } catch (e) {}
+let selectedJob = null, selectedExp = null;
+
+function showLogin(msg) {
+  token = "";
+  try { localStorage.removeItem("th-token"); } catch (e) {}
+  clearInterval(timer); timer = null;
+  $("app").hidden = true; $("login").hidden = false;
+  $("login-msg").textContent = msg || "";
+  $("login-token").value = "";
+  $("login-token").focus();
+}
+
+function showApp() {
+  $("login").hidden = true; $("app").hidden = false;
+  refresh();
+  if (!timer) timer = setInterval(refresh, 5000);
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const sent = $("login-token").value.trim(), msg = $("login-msg"), btn = e.target.querySelector("button");
+  btn.disabled = true; msg.textContent = "";
+  try {
+    const r = await fetch("/api/version", { headers: { Authorization: "Bearer " + sent } });
+    if (r.status === 401) { msg.textContent = "Wrong token."; $("login-token").select(); return; }
+    if (!r.ok) throw new Error(r.statusText);
+    token = sent;
+    try { localStorage.setItem("th-token", token); } catch (err) {}
+    showApp();
+  } catch (err) {
+    msg.textContent = `Can't reach the server: ${err.message}`;
+  } finally { btn.disabled = false; }
+});
+$("logout").addEventListener("click", () => showLogin());
+
+async function api(path, body) {
+  const opts = { headers: { Authorization: "Bearer " + token } };
+  if (body !== undefined) {
+    opts.method = "POST"; opts.body = JSON.stringify(body);
+    opts.headers["Content-Type"] = "application/json";
+  }
+  const r = await fetch(path, opts);
+  if (r.status === 401) {
+    showLogin("The server rejected the token. Sign in again.");
+    throw new Error("Wrong or missing token.");
+  }
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  if (cls) e.className = cls;
+  return e;
+}
+const fmtNum = (n) => n == null ? "" : Number(n).toLocaleString("en-GB");
+const fmtTime = (s) => s ? new Date(s).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "";
+function fmtDur(sec) {
+  if (!isFinite(sec) || sec < 0) return "";
+  if (sec < 60) return `${Math.round(sec)} s`;
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+const doneOf = (job) => Object.values(job.progress || {}).reduce((a, b) => a + b, 0);
+const counts = (c) => Object.entries(c || {}).map(([k, v]) => `${v} ${k}`).join(", ");
+
+function renderCurrent(jobs) {
+  const box = $("current");
+  const job = jobs.find((j) => j.status === "running");
+  box.replaceChildren();
+  if (!job) { box.className = "muted"; box.textContent = "No job running."; return; }
+  box.className = "";
+  const done = doneOf(job), total = job.total;
+  const elapsed = (Date.now() - new Date(job.started_at)) / 1000;
+  const eta = total && done ? fmtDur(elapsed / done * (total - done)) : "";
+  const dl = el("dl");
+  const add = (k, v, cls) => { dl.append(el("dt", k), el("dd", v, cls)); };
+  add("Experiment", job.experiment_name || job.experiment, "mono");
+  add("Commit", `${job.ref} ${job.sha ? job.sha.slice(0, 12) : ""} (th from ${job.th || "?"})`, "mono");
+  add("Runs", total == null ? `${done} so far` : `${done} of ${total}`);
+  add("By status", counts(job.progress) || "none yet");
+  add("Running for", fmtDur(elapsed));
+  if (eta) add("Left, at this pace", eta);
+  if (job.attempts > 1) add("Attempt", job.attempts);
+  const bar = el("div", null, "bar"), fill = el("div");
+  fill.style.width = total ? `${Math.min(100, 100 * done / total)}%` : "0";
+  bar.append(fill);
+  box.append(bar, dl);
+}
+
+function renderJobs(jobs) {
+  const body = $("jobs").tBodies[0];
+  body.replaceChildren();
+  for (const j of jobs) {
+    const tr = el("tr", null, "pick" + (j.id === selectedJob ? " sel" : ""));
+    tr.addEventListener("click", () => { selectedJob = j.id; logOffset = null; refresh(); });
+    const notOk = counts(Object.fromEntries(Object.entries(j.progress || {}).filter(([k]) => k !== "ok")));
+    const runs = (j.total == null ? doneOf(j) || "" : `${doneOf(j)} / ${j.total}`) +
+      (notOk ? ` (${notOk})` : "");
+    tr.append(el("td", j.id, "mono"), el("td", j.status, "s-" + j.status),
+      el("td", j.experiment_name || j.experiment, "mono"), el("td", j.ref, "mono"),
+      el("td", j.sha ? j.sha.slice(0, 12) : "", "mono"), el("td", runs, "num"),
+      el("td", j.attempts || "", "num"), el("td", fmtTime(j.created_at)),
+      el("td", j.error ? `${fmtTime(j.finished_at)}: ${j.error}` : fmtTime(j.finished_at)));
+    const act = el("td");
+    if (j.status === "queued" || j.status === "running") {
+      const b = el("button", "Cancel");
+      b.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!confirmCancel(j)) return;
+        try { await api(`/api/jobs/${j.id}/cancel`, {}); } catch (err) { showError(err); }
+        refresh();
+      });
+      act.append(b);
+    }
+    tr.append(act);
+    body.append(tr);
+  }
+}
+// A second click within 4 s confirms, instead of a blocking browser dialog.
+let armed = null;
+function confirmCancel(j) {
+  if (armed && armed.id === j.id && Date.now() - armed.at < 4000) { armed = null; return true; }
+  armed = { id: j.id, at: Date.now() };
+  showError(new Error(`Click Cancel again to stop job ${j.id}.`));
+  return false;
+}
+
+let logOffset = null, logText = "";
+async function renderLog() {
+  $("log-job").textContent = selectedJob || "";
+  if (!selectedJob) return;
+  const pre = $("log");
+  const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  if (logOffset === null) {
+    const data = await api(`/api/jobs/${selectedJob}/log?tail=400`);
+    logText = data.log || "";
+    logOffset = data.offset;
+    pre.className = "";
+    pre.textContent = logText || "(empty)";
+    pre.scrollTop = pre.scrollHeight;
+  } else {
+    const data = await api(`/api/jobs/${selectedJob}/log?offset=${logOffset}`);
+    if (data.offset < logOffset) { logOffset = null; return renderLog(); }
+    if (data.log) {
+      logText = (logText + data.log).split("\n").slice(-400).join("\n");
+      pre.className = "";
+      pre.textContent = logText || "(empty)";
+      if (atEnd) pre.scrollTop = pre.scrollHeight;
+    }
+    logOffset = data.offset;
+  }
+}
+
+function renderExps(exps) {
+  const body = $("exps").tBodies[0];
+  body.replaceChildren();
+  for (const e of exps) {
+    const tr = el("tr", null, "pick" + (e.name === selectedExp ? " sel" : ""));
+    tr.addEventListener("click", () => { selectedExp = e.name; refresh(); });
+    tr.append(el("td", e.name, "mono"), el("td", counts(e.counts)), el("td", fmtTime(e.last)));
+    body.append(tr);
+  }
+}
+
+async function renderRuns() {
+  $("runs-exp").textContent = selectedExp || "";
+  const body = $("runs").tBodies[0];
+  if (!selectedExp) return;
+  const runs = await api(`/api/experiments/${encodeURIComponent(selectedExp)}/runs`);
+  body.replaceChildren();
+  for (const r of runs.slice().reverse()) {
+    const tr = el("tr");
+    const id = el("td", null, "mono"), a = el("a", r.run_id);
+    a.href = "#"; a.title = "Open events.jsonl";
+    a.addEventListener("click", (e) => { e.preventDefault(); openFile(r.run_id, "events.jsonl"); });
+    id.append(a);
+    const verify = r.verify_passed == null ? "" : r.verify_passed ? "pass" : "fail";
+    tr.append(id, el("td", r.ref, "mono"), el("td", r.repeat, "num"),
+      el("td", r.status, "s-" + r.status), el("td", verify, verify === "fail" ? "s-failed" : ""),
+      el("td", fmtNum(r.tokens), "num"), el("td", r.requests ?? "", "num"),
+      el("td", r.wall_s == null ? "" : fmtDur(r.wall_s), "num"));
+    body.append(tr);
+  }
+}
+
+async function openFile(runId, name) {
+  const r = await fetch(`/api/runs/${runId}/files/${name}`, { headers: { Authorization: "Bearer " + token } });
+  if (r.status === 401) return showLogin("The server rejected the token. Sign in again.");
+  const pre = $("log");
+  $("log-job").textContent = `${runId}/${name}`;
+  selectedJob = null;
+  pre.className = ""; pre.textContent = r.ok ? await r.text() : `${name}: not found`;
+  pre.scrollTop = 0;
+}
+
+function showError(err) { $("status").className = "err"; $("status").textContent = err.message; }
+
+async function refresh() {
+  if (!token) return;
+  try {
+    const [jobs, exps] = await Promise.all([api("/api/jobs"), api("/api/experiments")]);
+    renderCurrent(jobs); renderJobs(jobs); renderExps(exps);
+    await Promise.all([renderLog(), renderRuns()]);
+    $("status").className = "muted";
+    $("status").textContent = `Updated ${new Date().toLocaleTimeString("en-GB")}`;
+  } catch (err) { showError(err); }
+}
+
+$("submit").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const split = (s, sep) => s.split(sep).map((x) => x.trim()).filter(Boolean);
+  const body = {
+    repo: $("f-repo").value.trim(), ref: $("f-ref").value.trim() || "main",
+    experiment: $("f-exp").value.trim(), only: split($("f-only").value, ","),
+    setup: split($("f-setup").value, ";"),
+    resume: { attempts: Number($("f-resume").value) || 0, wait_s: 300 },
+  };
+  if ($("f-hc").value.trim()) body.harness_config = $("f-hc").value.trim();
+  const msg = $("submit-msg");
+  try {
+    const job = await api("/api/jobs", body);
+    msg.className = "muted"; msg.textContent = `Queued ${job.id}.`;
+    selectedJob = job.id; logOffset = null;
+    refresh();
+  } catch (err) { msg.className = "err"; msg.textContent = err.message; }
+});
+
+if (token) showApp(); else showLogin();
+</script>
+</body>
+</html>

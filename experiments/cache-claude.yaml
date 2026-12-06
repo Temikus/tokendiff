@@ -1,0 +1,13 @@
+# Prompt caching on vs off in Claude Code, the only harness that can turn it off.
+# Needs ANTHROPIC_API_KEY. Compare with: just report --experiment cache-claude --by cache
+name: cache-claude
+task: tasks/example.md
+repeats: 3
+targets:
+  - repo: .
+    refs: [HEAD]
+harnesses: [claude-code]
+models: [anthropic/claude-haiku-4-5]
+profiles: [baseline]
+cache: [default, off]
+local: true                           # its results came from this machine's harnesses
