@@ -1,6 +1,6 @@
 # Pinned harnesses for `container:` experiments (README, "Containers"). Build with `just image`.
 # Changing a version here needs a new tag in the justfile: runs record the image they used.
-ARG UV_VERSION=0.13.12
+ARG UV_VERSION=0.14.0
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
